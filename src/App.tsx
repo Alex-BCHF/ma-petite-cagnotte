@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { personnages, missions, formatMontant, type Personnage } from './data'
+import CodePin from './CodePin'
+import EspaceParents from './EspaceParents'
 import './missions.css'
+import './parents.css'
 
 function App() {
   const [personnageId, setPersonnageId] = useState<number | null>(null)
   const [missionsFaites, setMissionsFaites] = useState<number[]>([])
+  const [parents, setParents] = useState<'non' | 'pin' | 'ouvert'>('non')
 
   function basculerMission(id: number) {
     setMissionsFaites((actuelles) =>
@@ -19,6 +23,19 @@ function App() {
       .filter((m) => m.personnageId === p.id && missionsFaites.includes(m.id))
       .reduce((total, m) => total + m.recompenseCentimes, 0)
     return p.soldeCentimes + gains
+  }
+
+  if (parents === 'pin') {
+    return (
+      <CodePin
+        onValide={() => setParents('ouvert')}
+        onRetour={() => setParents('non')}
+      />
+    )
+  }
+
+  if (parents === 'ouvert') {
+    return <EspaceParents onSortir={() => setParents('non')} />
   }
 
   const personnage = personnages.find((p) => p.id === personnageId)
@@ -86,6 +103,10 @@ function App() {
           </li>
         ))}
       </ul>
+
+      <button className="lien-parents" onClick={() => setParents('pin')}>
+        🔒 Espace parents
+      </button>
     </main>
   )
 }
