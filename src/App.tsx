@@ -7,24 +7,49 @@ import {
   type Mission,
   type Personnage,
 } from './data'
+import type { Mouvement } from './historique'
 import CodePin from './CodePin'
 import EspaceParents from './EspaceParents'
+import Historique from './Historique'
 import './missions.css'
 import './parents.css'
+import './historique.css'
 
 function App() {
   const [personnageId, setPersonnageId] = useState<number | null>(null)
+  const [vue, setVue] = useState<'missions' | 'historique'>('missions')
   const [personnages, setPersonnages] = useState<Personnage[]>(personnagesDeDepart)
   const [missions, setMissions] = useState<Mission[]>(missionsDeDepart)
   const [missionsFaites, setMissionsFaites] = useState<number[]>([])
+  const [historique, setHistorique] = useState<Mouvement[]>([])
   const [parents, setParents] = useState<'non' | 'pin' | 'ouvert'>('non')
 
-  function basculerMission(id: number) {
+  function basculerMission(mission: Mission) {
+    const dejaFaite = missionsFaites.includes(mission.id)
+    const dateIso = new Date().toISOString()
+
     setMissionsFaites((actuelles) =>
-      actuelles.includes(id)
-        ? actuelles.filter((m) => m !== id)
-        : [...actuelles, id],
+      dejaFaite
+        ? actuelles.filter((id) => id !== mission.id)
+        : [...actuelles, mission.id],
     )
+
+    // On ajoute une ligne au journal : un gain, ou une annulation (montant négatif)
+    setHistorique((actuel) => {
+      const nouvelId = Math.max(0, ...actuel.map((e) => e.id)) + 1
+      return [
+        ...actuel,
+        {
+          id: nouvelId,
+          personnageId: mission.personnageId,
+          dateIso,
+          libelle: mission.nom,
+          montantCentimes: dejaFaite
+            ? -mission.recompenseCentimes
+            : mission.recompenseCentimes,
+        },
+      ]
+    })
   }
 
   function ajouterMission(nom: string, personnageId: number) {
@@ -48,6 +73,11 @@ function App() {
       .filter((m) => m.personnageId === p.id && missionsFaites.includes(m.id))
       .reduce((total, m) => total + m.recompenseCentimes, 0)
     return p.soldeCentimes + gains
+  }
+
+  function retourAccueil() {
+    setPersonnageId(null)
+    setVue('missions')
   }
 
   if (parents === 'pin') {
@@ -76,11 +106,12 @@ function App() {
 
   if (personnage) {
     const sesMissions = missions.filter((m) => m.personnageId === personnage.id)
+    const sesMouvements = historique.filter((e) => e.personnageId === personnage.id)
     const solde = soldeDe(personnage)
 
     return (
       <main>
-        <button className="retour" onClick={() => setPersonnageId(null)}>
+        <button className="retour" onClick={retourAccueil}>
           ← Retour
         </button>
 
@@ -92,26 +123,44 @@ function App() {
           </span>
         </div>
 
-        <h2>Mes missions du jour</h2>
-        <ul className="missions">
-          {sesMissions.map((m) => {
-            const faite = missionsFaites.includes(m.id)
-            return (
-              <li key={m.id}>
-                <button
-                  className={faite ? 'mission faite' : 'mission'}
-                  onClick={() => basculerMission(m.id)}
-                >
-                  <span className="case">{faite ? '✓' : ''}</span>
-                  <span className="mission-nom">{m.nom}</span>
-                  <span className="mission-gain">
-                    +{formatMontant(m.recompenseCentimes)}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <div className="onglets">
+          <button
+            className={vue === 'missions' ? 'onglet actif' : 'onglet'}
+            onClick={() => setVue('missions')}
+          >
+            ✅ Missions
+          </button>
+          <button
+            className={vue === 'historique' ? 'onglet actif' : 'onglet'}
+            onClick={() => setVue('historique')}
+          >
+            📜 Historique
+          </button>
+        </div>
+
+        {vue === 'missions' ? (
+          <ul className="missions">
+            {sesMissions.map((m) => {
+              const faite = missionsFaites.includes(m.id)
+              return (
+                <li key={m.id}>
+                  <button
+                    className={faite ? 'mission faite' : 'mission'}
+                    onClick={() => basculerMission(m)}
+                  >
+                    <span className="case">{faite ? '✓' : ''}</span>
+                    <span className="mission-nom">{m.nom}</span>
+                    <span className="mission-gain">
+                      +{formatMontant(m.recompenseCentimes)}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <Historique mouvements={sesMouvements} />
+        )}
       </main>
     )
   }

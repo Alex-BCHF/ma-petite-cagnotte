@@ -1,0 +1,80 @@
+.onglets {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.onglet {
+  flex: 1;
+  min-height: 56px;
+  border: none;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #3b2f63;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.onglet.actif {
+  background: #fff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+}
+
+.journal {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 20px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+}
+
+.ligne > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ligne-nom {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.ligne-date {
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.ligne-montant {
+  flex-shrink: 0;
+  font-size: 1.2rem;
+  color: #1f8a4c;
+}
+
+.ligne.annule .ligne-montant {
+  color: #c0392b;
+}
+
+.ligne.annule .ligne-nom {
+  opacity: 0.8;
+}
+
+.journal-vide {
+  text-align: center;
+  font-size: 1.1rem;
+  font-style: italic;
+  opacity: 0.8;
+}
