@@ -4,7 +4,12 @@ export type Personnage = {
   avatar: string
   couleur: string
   soldeCentimes: number
+  archive: boolean
 }
+
+export type ChangementsPersonnage = Partial<
+  Pick<Personnage, 'prenom' | 'avatar' | 'archive'>
+>
 
 export type Mission = {
   id: number
@@ -14,10 +19,10 @@ export type Mission = {
 }
 
 export const personnages: Personnage[] = [
-  { id: 1, prenom: 'Maman', avatar: '👩', couleur: '#ffd1dc', soldeCentimes: 245 },
-  { id: 2, prenom: 'Papa', avatar: '👨', couleur: '#cde7ff', soldeCentimes: 130 },
-  { id: 3, prenom: 'Lina', avatar: '👧', couleur: '#e5d4ff', soldeCentimes: 580 },
-  { id: 4, prenom: 'Tom', avatar: '👦', couleur: '#c8f2d4', soldeCentimes: 75 },
+  { id: 1, prenom: 'Maman', avatar: '👩', couleur: '#ffd1dc', soldeCentimes: 245, archive: false },
+  { id: 2, prenom: 'Papa', avatar: '👨', couleur: '#cde7ff', soldeCentimes: 130, archive: false },
+  { id: 3, prenom: 'Lina', avatar: '👧', couleur: '#e5d4ff', soldeCentimes: 580, archive: false },
+  { id: 4, prenom: 'Tom', avatar: '👦', couleur: '#c8f2d4', soldeCentimes: 75, archive: false },
 ]
 
 export const missions: Mission[] = [

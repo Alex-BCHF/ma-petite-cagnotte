@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import {
-  personnages,
+  personnages as personnagesDeDepart,
   missions as missionsDeDepart,
   formatMontant,
+  type ChangementsPersonnage,
   type Mission,
   type Personnage,
 } from './data'
@@ -13,6 +14,7 @@ import './parents.css'
 
 function App() {
   const [personnageId, setPersonnageId] = useState<number | null>(null)
+  const [personnages, setPersonnages] = useState<Personnage[]>(personnagesDeDepart)
   const [missions, setMissions] = useState<Mission[]>(missionsDeDepart)
   const [missionsFaites, setMissionsFaites] = useState<number[]>([])
   const [parents, setParents] = useState<'non' | 'pin' | 'ouvert'>('non')
@@ -33,6 +35,12 @@ function App() {
       const nouvelId = Math.max(0, ...actuelles.map((m) => m.id)) + 1
       return [...actuelles, { id: nouvelId, personnageId, nom, recompenseCentimes }]
     })
+  }
+
+  function modifierPersonnage(id: number, changements: ChangementsPersonnage) {
+    setPersonnages((actuels) =>
+      actuels.map((p) => (p.id === id ? { ...p, ...changements } : p)),
+    )
   }
 
   function soldeDe(p: Personnage): number {
@@ -57,12 +65,14 @@ function App() {
         personnages={personnages}
         missions={missions}
         onAjouter={ajouterMission}
+        onModifierPersonnage={modifierPersonnage}
         onSortir={() => setParents('non')}
       />
     )
   }
 
-  const personnage = personnages.find((p) => p.id === personnageId)
+  const actifs = personnages.filter((p) => !p.archive)
+  const personnage = actifs.find((p) => p.id === personnageId)
 
   if (personnage) {
     const sesMissions = missions.filter((m) => m.personnageId === personnage.id)
@@ -112,7 +122,7 @@ function App() {
       <p className="sous-titre">Qui veut gagner des pièces aujourd'hui ?</p>
 
       <ul className="cartes">
-        {personnages.map((p) => (
+        {actifs.map((p) => (
           <li key={p.id}>
             <button
               className="carte"

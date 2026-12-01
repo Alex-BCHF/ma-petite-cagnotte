@@ -30,12 +30,17 @@ h1 {
 }
 
 .cartes {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 16px;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.cartes li {
+  flex: 0 0 calc(50% - 8px);
 }
 
 .carte {
@@ -85,7 +90,7 @@ h1 {
 }
 
 @media (min-width: 800px) {
-  .cartes {
-    grid-template-columns: repeat(4, 1fr);
+  .cartes li {
+    flex: 0 0 calc(25% - 12px);
   }
 }

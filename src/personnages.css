@@ -1,0 +1,72 @@
+.perso {
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: 24px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+}
+
+.perso label,
+.legende {
+  display: block;
+  margin: 0 0 6px;
+  font-weight: 800;
+}
+
+.legende {
+  margin-top: 14px;
+}
+
+.avatars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px;
+}
+
+.choix-avatar {
+  height: 60px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.choix-avatar.choisi {
+  border-color: #3b2f63;
+  background: #fff;
+}
+
+.archiver,
+.reactiver {
+  min-height: 52px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #3b2f63;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1);
+}
+
+.archiver {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.archiver:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.perso.archive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 1.2rem;
+  font-weight: 800;
+}

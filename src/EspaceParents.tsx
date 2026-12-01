@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { formatMontant, type Mission, type Personnage } from './data'
+import {
+  formatMontant,
+  type ChangementsPersonnage,
+  type Mission,
+  type Personnage,
+} from './data'
+import GestionPersonnages from './GestionPersonnages'
 import './parents.css'
 import './gestion.css'
 
@@ -7,18 +13,31 @@ type Props = {
   personnages: Personnage[]
   missions: Mission[]
   onAjouter: (nom: string, personnageId: number) => void
+  onModifierPersonnage: (id: number, changements: ChangementsPersonnage) => void
   onSortir: () => void
 }
 
-function EspaceParents({ personnages, missions, onAjouter, onSortir }: Props) {
+function EspaceParents({
+  personnages,
+  missions,
+  onAjouter,
+  onModifierPersonnage,
+  onSortir,
+}: Props) {
+  const actifs = personnages.filter((p) => !p.archive)
   const [nom, setNom] = useState('')
-  const [personnageId, setPersonnageId] = useState(personnages[0].id)
+  const [personnageId, setPersonnageId] = useState(actifs[0].id)
+
+  // Si le personnage choisi vient d'être archivé, on prend le premier actif
+  const idChoisi = actifs.some((p) => p.id === personnageId)
+    ? personnageId
+    : actifs[0].id
 
   function valider(evenement: FormEvent) {
     evenement.preventDefault()
     const nomPropre = nom.trim()
     if (nomPropre === '') return
-    onAjouter(nomPropre, personnageId)
+    onAjouter(nomPropre, idChoisi)
     setNom('')
   }
 
@@ -47,10 +66,10 @@ function EspaceParents({ personnages, missions, onAjouter, onSortir }: Props) {
         <select
           id="qui"
           className="champ"
-          value={personnageId}
+          value={idChoisi}
           onChange={(e) => setPersonnageId(Number(e.target.value))}
         >
-          {personnages.map((p) => (
+          {actifs.map((p) => (
             <option key={p.id} value={p.id}>
               {p.avatar} {p.prenom}
             </option>
@@ -62,8 +81,10 @@ function EspaceParents({ personnages, missions, onAjouter, onSortir }: Props) {
         </button>
       </form>
 
+      <GestionPersonnages personnages={personnages} onModifier={onModifierPersonnage} />
+
       <h2>Les missions de la famille</h2>
-      {personnages.map((p) => {
+      {actifs.map((p) => {
         const sesMissions = missions.filter((m) => m.personnageId === p.id)
         return (
           <section key={p.id} className="bloc" style={{ backgroundColor: p.couleur }}>
