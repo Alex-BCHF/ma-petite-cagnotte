@@ -1,0 +1,91 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif;
+  color: #3b2f63;
+  background: linear-gradient(160deg, #fff4d6 0%, #ffe3f1 50%, #dff3ff 100%);
+  background-attachment: fixed;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+h1 {
+  text-align: center;
+  font-size: 2rem;
+  margin: 8px 0 4px;
+}
+
+.sous-titre {
+  text-align: center;
+  font-size: 1.1rem;
+  margin: 0 0 24px;
+}
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.carte {
+  width: 100%;
+  min-height: 200px;
+  border: none;
+  border-radius: 28px;
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  color: #3b2f63;
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.carte:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+
+.avatar {
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.prenom {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.montant {
+  font-size: 1.8rem;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 4px 16px;
+  border-radius: 999px;
+}
+
+.voir {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+@media (min-width: 800px) {
+  .cartes {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

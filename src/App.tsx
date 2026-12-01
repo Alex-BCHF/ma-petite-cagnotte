@@ -1,0 +1,93 @@
+import { useState } from 'react'
+import { personnages, missions, formatMontant, type Personnage } from './data'
+import './missions.css'
+
+function App() {
+  const [personnageId, setPersonnageId] = useState<number | null>(null)
+  const [missionsFaites, setMissionsFaites] = useState<number[]>([])
+
+  function basculerMission(id: number) {
+    setMissionsFaites((actuelles) =>
+      actuelles.includes(id)
+        ? actuelles.filter((m) => m !== id)
+        : [...actuelles, id],
+    )
+  }
+
+  function soldeDe(p: Personnage): number {
+    const gains = missions
+      .filter((m) => m.personnageId === p.id && missionsFaites.includes(m.id))
+      .reduce((total, m) => total + m.recompenseCentimes, 0)
+    return p.soldeCentimes + gains
+  }
+
+  const personnage = personnages.find((p) => p.id === personnageId)
+
+  if (personnage) {
+    const sesMissions = missions.filter((m) => m.personnageId === personnage.id)
+    const solde = soldeDe(personnage)
+
+    return (
+      <main>
+        <button className="retour" onClick={() => setPersonnageId(null)}>
+          ← Retour
+        </button>
+
+        <div className="entete" style={{ backgroundColor: personnage.couleur }}>
+          <span className="avatar">{personnage.avatar}</span>
+          <span className="prenom">{personnage.prenom}</span>
+          <span key={solde} className="montant rebond">
+            {formatMontant(solde)}
+          </span>
+        </div>
+
+        <h2>Mes missions du jour</h2>
+        <ul className="missions">
+          {sesMissions.map((m) => {
+            const faite = missionsFaites.includes(m.id)
+            return (
+              <li key={m.id}>
+                <button
+                  className={faite ? 'mission faite' : 'mission'}
+                  onClick={() => basculerMission(m.id)}
+                >
+                  <span className="case">{faite ? '✓' : ''}</span>
+                  <span className="mission-nom">{m.nom}</span>
+                  <span className="mission-gain">
+                    +{formatMontant(m.recompenseCentimes)}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </main>
+    )
+  }
+
+  return (
+    <main>
+      <h1>🐷 Ma petite cagnotte</h1>
+      <p className="sous-titre">Qui veut gagner des pièces aujourd'hui ?</p>
+
+      <ul className="cartes">
+        {personnages.map((p) => (
+          <li key={p.id}>
+            <button
+              className="carte"
+              style={{ backgroundColor: p.couleur }}
+              onClick={() => setPersonnageId(p.id)}
+            >
+              <span className="avatar">{p.avatar}</span>
+              <span className="prenom">{p.prenom}</span>
+              <span className="montant">{formatMontant(soldeDe(p))}</span>
+              <span className="voir">Mes missions →</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+
+export default App
