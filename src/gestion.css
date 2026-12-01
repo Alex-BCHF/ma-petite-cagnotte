@@ -1,0 +1,81 @@
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 24px 0 32px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 28px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1);
+}
+
+.formulaire label {
+  font-weight: 800;
+}
+
+.champ {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 3px solid #d9d0f2;
+  border-radius: 18px;
+  background: #fff;
+  color: #3b2f63;
+  font: inherit;
+  font-size: 1.1rem;
+}
+
+.champ:focus {
+  outline: none;
+  border-color: #8b6fe0;
+}
+
+.ajouter {
+  min-height: 60px;
+  border: none;
+  border-radius: 22px;
+  background: #1f8a4c;
+  color: #fff;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+}
+
+.ajouter:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+}
+
+.bloc {
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: 24px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+}
+
+.bloc h3 {
+  margin: 0 0 8px;
+  font-size: 1.3rem;
+}
+
+.bloc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bloc li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 2px solid rgba(255, 255, 255, 0.7);
+  font-size: 1.05rem;
+}
+
+.vide {
+  opacity: 0.7;
+  font-style: italic;
+}

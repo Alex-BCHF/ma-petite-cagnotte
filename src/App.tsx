@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { personnages, missions, formatMontant, type Personnage } from './data'
+import {
+  personnages,
+  missions as missionsDeDepart,
+  formatMontant,
+  type Mission,
+  type Personnage,
+} from './data'
 import CodePin from './CodePin'
 import EspaceParents from './EspaceParents'
 import './missions.css'
@@ -7,6 +13,7 @@ import './parents.css'
 
 function App() {
   const [personnageId, setPersonnageId] = useState<number | null>(null)
+  const [missions, setMissions] = useState<Mission[]>(missionsDeDepart)
   const [missionsFaites, setMissionsFaites] = useState<number[]>([])
   const [parents, setParents] = useState<'non' | 'pin' | 'ouvert'>('non')
 
@@ -16,6 +23,16 @@ function App() {
         ? actuelles.filter((m) => m !== id)
         : [...actuelles, id],
     )
+  }
+
+  function ajouterMission(nom: string, personnageId: number) {
+    // Tirage au sort unique, au moment de la création : de 1 à 10 centimes
+    const recompenseCentimes = Math.floor(Math.random() * 10) + 1
+
+    setMissions((actuelles) => {
+      const nouvelId = Math.max(0, ...actuelles.map((m) => m.id)) + 1
+      return [...actuelles, { id: nouvelId, personnageId, nom, recompenseCentimes }]
+    })
   }
 
   function soldeDe(p: Personnage): number {
@@ -35,7 +52,14 @@ function App() {
   }
 
   if (parents === 'ouvert') {
-    return <EspaceParents onSortir={() => setParents('non')} />
+    return (
+      <EspaceParents
+        personnages={personnages}
+        missions={missions}
+        onAjouter={ajouterMission}
+        onSortir={() => setParents('non')}
+      />
+    )
   }
 
   const personnage = personnages.find((p) => p.id === personnageId)
