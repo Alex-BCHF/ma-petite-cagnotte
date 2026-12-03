@@ -1,18 +1,22 @@
 import { useState, type FormEvent } from 'react'
 import {
   formatMontant,
+  type ChangementsMission,
   type ChangementsPersonnage,
   type Mission,
   type Personnage,
 } from './data'
 import GestionPersonnages from './GestionPersonnages'
+import LigneMission from './LigneMission'
 import './parents.css'
 import './gestion.css'
 
 type Props = {
   personnages: Personnage[]
   missions: Mission[]
-  onAjouter: (nom: string, personnageId: number) => void
+  onAjouter: (nom: string, personnageId: number, recompenseCentimes: number) => void
+  onModifierMission: (id: number, changements: ChangementsMission) => void
+  onSupprimerMission: (id: number) => void
   onModifierPersonnage: (id: number, changements: ChangementsPersonnage) => void
   onSortir: () => void
 }
@@ -21,12 +25,15 @@ function EspaceParents({
   personnages,
   missions,
   onAjouter,
+  onModifierMission,
+  onSupprimerMission,
   onModifierPersonnage,
   onSortir,
 }: Props) {
   const actifs = personnages.filter((p) => !p.archive)
   const [nom, setNom] = useState('')
   const [personnageId, setPersonnageId] = useState(actifs[0].id)
+  const [recompense, setRecompense] = useState(5)
 
   // Si le personnage choisi vient d'être archivé, on prend le premier actif
   const idChoisi = actifs.some((p) => p.id === personnageId)
@@ -37,8 +44,9 @@ function EspaceParents({
     evenement.preventDefault()
     const nomPropre = nom.trim()
     if (nomPropre === '') return
-    onAjouter(nomPropre, idChoisi)
+    onAjouter(nomPropre, idChoisi, recompense)
     setNom('')
+    setRecompense(5)
   }
 
   return (
@@ -76,6 +84,28 @@ function EspaceParents({
           ))}
         </select>
 
+        <label>Récompense</label>
+        <div className="selecteur">
+          <button
+            type="button"
+            className="pas"
+            aria-label="Diminuer la récompense"
+            disabled={recompense <= 1}
+            onClick={() => setRecompense((r) => Math.max(1, r - 1))}
+          >
+            −
+          </button>
+          <span className="selecteur-valeur">{formatMontant(recompense)}</span>
+          <button
+            type="button"
+            className="pas"
+            aria-label="Augmenter la récompense"
+            onClick={() => setRecompense((r) => r + 1)}
+          >
+            +
+          </button>
+        </div>
+
         <button className="ajouter" type="submit">
           ➕ Ajouter la mission
         </button>
@@ -96,10 +126,12 @@ function EspaceParents({
             ) : (
               <ul>
                 {sesMissions.map((m) => (
-                  <li key={m.id}>
-                    <span>{m.nom}</span>
-                    <strong>{formatMontant(m.recompenseCentimes)}</strong>
-                  </li>
+                  <LigneMission
+                    key={m.id}
+                    mission={m}
+                    onModifier={onModifierMission}
+                    onSupprimer={onSupprimerMission}
+                  />
                 ))}
               </ul>
             )}

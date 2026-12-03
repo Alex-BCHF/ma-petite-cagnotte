@@ -18,6 +18,8 @@ export type Mission = {
   recompenseCentimes: number
 }
 
+export type ChangementsMission = Partial<Pick<Mission, 'nom' | 'recompenseCentimes'>>
+
 export const personnages: Personnage[] = [
   { id: 1, prenom: 'Maman', avatar: '👩', couleur: '#ffd1dc', soldeCentimes: 245, archive: false },
   { id: 2, prenom: 'Papa', avatar: '👨', couleur: '#cde7ff', soldeCentimes: 130, archive: false },

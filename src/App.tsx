@@ -3,6 +3,7 @@ import {
   personnages as personnagesDeDepart,
   missions as missionsDeDepart,
   formatMontant,
+  type ChangementsMission,
   type ChangementsPersonnage,
   type Mission,
   type Personnage,
@@ -15,23 +16,41 @@ import './missions.css'
 import './parents.css'
 import './historique.css'
 
+// Une mission cochée, avec le gain réellement obtenu à ce moment-là
+type MissionFaite = { missionId: number; gainCentimes: number }
+
 function App() {
   const [personnageId, setPersonnageId] = useState<number | null>(null)
   const [vue, setVue] = useState<'missions' | 'historique'>('missions')
   const [personnages, setPersonnages] = useState<Personnage[]>(personnagesDeDepart)
   const [missions, setMissions] = useState<Mission[]>(missionsDeDepart)
-  const [missionsFaites, setMissionsFaites] = useState<number[]>([])
+  const [missionsFaites, setMissionsFaites] = useState<MissionFaite[]>([])
   const [historique, setHistorique] = useState<Mouvement[]>([])
   const [parents, setParents] = useState<'non' | 'pin' | 'ouvert'>('non')
 
   function basculerMission(mission: Mission) {
-    const dejaFaite = missionsFaites.includes(mission.id)
+    const faite = missionsFaites.find((f) => f.missionId === mission.id)
     const dateIso = new Date().toISOString()
 
+    // Si on décoche, on retire exactement ce qui avait été gagné à l'époque
+    const montant = faite ? -faite.gainCentimes : mission.recompenseCentimes
+
     setMissionsFaites((actuelles) =>
-      dejaFaite
-        ? actuelles.filter((id) => id !== mission.id)
-        : [...actuelles, mission.id],
+      faite
+        ? actuelles.filter((f) => f.missionId !== mission.id)
+        : [
+            ...actuelles,
+            { missionId: mission.id, gainCentimes: mission.recompenseCentimes },
+          ],
+    )
+
+    // La cagnotte du personnage est mise à jour directement
+    setPersonnages((actuels) =>
+      actuels.map((p) =>
+        p.id === mission.personnageId
+          ? { ...p, soldeCentimes: p.soldeCentimes + montant }
+          : p,
+      ),
     )
 
     // On ajoute une ligne au journal : un gain, ou une annulation (montant négatif)
@@ -44,35 +63,34 @@ function App() {
           personnageId: mission.personnageId,
           dateIso,
           libelle: mission.nom,
-          montantCentimes: dejaFaite
-            ? -mission.recompenseCentimes
-            : mission.recompenseCentimes,
+          montantCentimes: montant,
         },
       ]
     })
   }
 
-  function ajouterMission(nom: string, personnageId: number) {
-    // Tirage au sort unique, au moment de la création : de 1 à 10 centimes
-    const recompenseCentimes = Math.floor(Math.random() * 10) + 1
-
+  function ajouterMission(nom: string, personnageId: number, recompenseCentimes: number) {
     setMissions((actuelles) => {
       const nouvelId = Math.max(0, ...actuelles.map((m) => m.id)) + 1
       return [...actuelles, { id: nouvelId, personnageId, nom, recompenseCentimes }]
     })
   }
 
+  function modifierMission(id: number, changements: ChangementsMission) {
+    setMissions((actuelles) =>
+      actuelles.map((m) => (m.id === id ? { ...m, ...changements } : m)),
+    )
+  }
+
+  function supprimerMission(id: number) {
+    setMissions((actuelles) => actuelles.filter((m) => m.id !== id))
+    setMissionsFaites((actuelles) => actuelles.filter((f) => f.missionId !== id))
+  }
+
   function modifierPersonnage(id: number, changements: ChangementsPersonnage) {
     setPersonnages((actuels) =>
       actuels.map((p) => (p.id === id ? { ...p, ...changements } : p)),
     )
-  }
-
-  function soldeDe(p: Personnage): number {
-    const gains = missions
-      .filter((m) => m.personnageId === p.id && missionsFaites.includes(m.id))
-      .reduce((total, m) => total + m.recompenseCentimes, 0)
-    return p.soldeCentimes + gains
   }
 
   function retourAccueil() {
@@ -95,6 +113,8 @@ function App() {
         personnages={personnages}
         missions={missions}
         onAjouter={ajouterMission}
+        onModifierMission={modifierMission}
+        onSupprimerMission={supprimerMission}
         onModifierPersonnage={modifierPersonnage}
         onSortir={() => setParents('non')}
       />
@@ -107,7 +127,7 @@ function App() {
   if (personnage) {
     const sesMissions = missions.filter((m) => m.personnageId === personnage.id)
     const sesMouvements = historique.filter((e) => e.personnageId === personnage.id)
-    const solde = soldeDe(personnage)
+    const solde = personnage.soldeCentimes
 
     return (
       <main>
@@ -141,7 +161,7 @@ function App() {
         {vue === 'missions' ? (
           <ul className="missions">
             {sesMissions.map((m) => {
-              const faite = missionsFaites.includes(m.id)
+              const faite = missionsFaites.some((f) => f.missionId === m.id)
               return (
                 <li key={m.id}>
                   <button
@@ -180,7 +200,7 @@ function App() {
             >
               <span className="avatar">{p.avatar}</span>
               <span className="prenom">{p.prenom}</span>
-              <span className="montant">{formatMontant(soldeDe(p))}</span>
+              <span className="montant">{formatMontant(p.soldeCentimes)}</span>
               <span className="voir">Mes missions →</span>
             </button>
           </li>
