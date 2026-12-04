@@ -1,0 +1,183 @@
+import { supabase } from './supabase'
+import type {
+  ChangementsMission,
+  ChangementsPersonnage,
+  Mission,
+  Personnage,
+} from './data'
+import type { Mouvement } from './historique'
+
+// Une mission cochée aujourd'hui, avec le gain réellement obtenu
+export type MissionFaite = { missionId: number; gainCentimes: number }
+
+export type Donnees = {
+  personnages: Personnage[]
+  missions: Mission[]
+  missionsFaites: MissionFaite[]
+  historique: Mouvement[]
+}
+
+// Formes des lignes telles qu'elles sont dans la base
+type LignePersonnage = {
+  id: number
+  prenom: string
+  avatar: string
+  couleur: string
+  solde_centimes: number
+  archive: boolean
+}
+
+type LigneMission = {
+  id: number
+  personnage_id: number
+  nom: string
+  recompense_centimes: number
+}
+
+type LigneMissionFaite = {
+  mission_id: number
+  gain_centimes: number
+}
+
+type LigneMouvement = {
+  id: number
+  personnage_id: number
+  date_iso: string
+  libelle: string
+  montant_centimes: number
+}
+
+function versPersonnage(l: LignePersonnage): Personnage {
+  return {
+    id: l.id,
+    prenom: l.prenom,
+    avatar: l.avatar,
+    couleur: l.couleur,
+    soldeCentimes: l.solde_centimes,
+    archive: l.archive,
+  }
+}
+
+function versMission(l: LigneMission): Mission {
+  return {
+    id: l.id,
+    personnageId: l.personnage_id,
+    nom: l.nom,
+    recompenseCentimes: l.recompense_centimes,
+  }
+}
+
+// Date du jour au format AAAA-MM-JJ, à l'heure de Paris
+function aujourdhui(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+}
+
+// ---------- Lecture ----------
+
+export async function chargerDonnees(): Promise<Donnees> {
+  const [rPersonnages, rMissions, rFaites, rMouvements] = await Promise.all([
+    supabase.from('personnages').select('*').order('id'),
+    supabase.from('missions').select('*').order('id'),
+    supabase.from('missions_faites').select('*').eq('jour', aujourdhui()),
+    supabase.from('mouvements').select('*').order('id'),
+  ])
+
+  const erreur =
+    rPersonnages.error ?? rMissions.error ?? rFaites.error ?? rMouvements.error
+  if (erreur) throw new Error(erreur.message)
+
+  const lignesPersonnages = (rPersonnages.data ?? []) as LignePersonnage[]
+  const lignesMissions = (rMissions.data ?? []) as LigneMission[]
+  const lignesFaites = (rFaites.data ?? []) as LigneMissionFaite[]
+  const lignesMouvements = (rMouvements.data ?? []) as LigneMouvement[]
+
+  return {
+    personnages: lignesPersonnages.map(versPersonnage),
+    missions: lignesMissions.map(versMission),
+    missionsFaites: lignesFaites.map((l) => ({
+      missionId: l.mission_id,
+      gainCentimes: l.gain_centimes,
+    })),
+    historique: lignesMouvements.map((l) => ({
+      id: l.id,
+      personnageId: l.personnage_id,
+      dateIso: l.date_iso,
+      libelle: l.libelle,
+      montantCentimes: l.montant_centimes,
+    })),
+  }
+}
+
+// ---------- Personnages ----------
+
+export async function insererPersonnage(
+  prenom: string,
+  avatar: string,
+  couleur: string,
+): Promise<Personnage> {
+  const { data, error } = await supabase
+    .from('personnages')
+    .insert({ prenom, avatar, couleur })
+    .select()
+    .single()
+
+  if (error) throw new Error(error.message)
+  return versPersonnage(data as LignePersonnage)
+}
+
+export async function mettreAJourPersonnage(
+  id: number,
+  changements: ChangementsPersonnage,
+): Promise<void> {
+  const { error } = await supabase.from('personnages').update(changements).eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+// ---------- Missions ----------
+
+export async function insererMission(
+  nom: string,
+  personnageId: number,
+  recompenseCentimes: number,
+): Promise<Mission> {
+  const { data, error } = await supabase
+    .from('missions')
+    .insert({
+      nom,
+      personnage_id: personnageId,
+      recompense_centimes: recompenseCentimes,
+    })
+    .select()
+    .single()
+
+  if (error) throw new Error(error.message)
+  return versMission(data as LigneMission)
+}
+
+export async function mettreAJourMission(
+  id: number,
+  changements: ChangementsMission,
+): Promise<void> {
+  const valeurs: { nom?: string; recompense_centimes?: number } = {}
+  if (changements.nom !== undefined) valeurs.nom = changements.nom
+  if (changements.recompenseCentimes !== undefined) {
+    valeurs.recompense_centimes = changements.recompenseCentimes
+  }
+
+  const { error } = await supabase.from('missions').update(valeurs).eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+export async function supprimerMissionEnBase(id: number): Promise<void> {
+  const { error } = await supabase.from('missions').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+// ---------- Cochage ----------
+
+export async function basculerMissionEnBase(missionId: number): Promise<void> {
+  const { error } = await supabase.rpc('basculer_mission', {
+    p_mission_id: missionId,
+  })
+  if (error) throw new Error(error.message)
+}

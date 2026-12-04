@@ -20,6 +20,7 @@ type Props = {
   onSupprimerMission: (id: number) => void
   onAjouterPersonnage: (prenom: string, avatar: string) => void
   onModifierPersonnage: (id: number, changements: ChangementsPersonnage) => void
+  onDeconnexion: () => void
   onSortir: () => void
 }
 
@@ -31,6 +32,7 @@ function EspaceParents({
   onSupprimerMission,
   onAjouterPersonnage,
   onModifierPersonnage,
+  onDeconnexion,
   onSortir,
 }: Props) {
   const actifs = personnages.filter((p) => !p.archive)
@@ -50,6 +52,13 @@ function EspaceParents({
     onAjouter(nomPropre, idChoisi, recompense)
     setNom('')
     setRecompense(5)
+  }
+
+  function demanderDeconnexion() {
+    const ok = window.confirm(
+      "Se déconnecter de cet appareil ? Il faudra ressaisir l'adresse e-mail et le mot de passe de la famille.",
+    )
+    if (ok) onDeconnexion()
   }
 
   return (
@@ -150,6 +159,10 @@ function EspaceParents({
           </section>
         )
       })}
+
+      <button className="lien-parents" onClick={demanderDeconnexion}>
+        🚪 Se déconnecter de cet appareil
+      </button>
     </main>
   )
 }
