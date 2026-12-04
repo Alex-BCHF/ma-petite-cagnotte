@@ -68,7 +68,7 @@ function versMission(l: LigneMission): Mission {
 }
 
 // Date du jour au format AAAA-MM-JJ, à l'heure de Paris
-function aujourdhui(): string {
+export function aujourdhui(): string {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
 }
 
@@ -180,4 +180,40 @@ export async function basculerMissionEnBase(missionId: number): Promise<void> {
     p_mission_id: missionId,
   })
   if (error) throw new Error(error.message)
+}
+
+
+// ---------- Code PIN des parents ----------
+
+export type ResultatPin =
+  | 'ok'
+  | 'incorrect'
+  | 'bloque'
+  | 'non_defini'
+  | 'ancien_requis'
+  | 'format_invalide'
+  | 'refuse'
+
+export async function pinEstDefini(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('pin_est_defini')
+  if (error) throw new Error(error.message)
+  return data === true
+}
+
+export async function verifierPin(pin: string): Promise<ResultatPin> {
+  const { data, error } = await supabase.rpc('verifier_pin', { p_pin: pin })
+  if (error) throw new Error(error.message)
+  return data as ResultatPin
+}
+
+export async function definirPin(
+  nouveau: string,
+  ancien: string | null,
+): Promise<ResultatPin> {
+  const { data, error } = await supabase.rpc('definir_pin', {
+    p_nouveau: nouveau,
+    p_ancien: ancien,
+  })
+  if (error) throw new Error(error.message)
+  return data as ResultatPin
 }

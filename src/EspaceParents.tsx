@@ -21,6 +21,7 @@ type Props = {
   onAjouterPersonnage: (prenom: string, avatar: string) => void
   onModifierPersonnage: (id: number, changements: ChangementsPersonnage) => void
   onDeconnexion: () => void
+  onChangerCode: () => void
   onSortir: () => void
 }
 
@@ -33,6 +34,7 @@ function EspaceParents({
   onAjouterPersonnage,
   onModifierPersonnage,
   onDeconnexion,
+  onChangerCode,
   onSortir,
 }: Props) {
   const actifs = personnages.filter((p) => !p.archive)
@@ -159,6 +161,10 @@ function EspaceParents({
           </section>
         )
       })}
+
+      <button className="lien-parents" onClick={onChangerCode}>
+        🔑 Changer le code des parents
+      </button>
 
       <button className="lien-parents" onClick={demanderDeconnexion}>
         🚪 Se déconnecter de cet appareil

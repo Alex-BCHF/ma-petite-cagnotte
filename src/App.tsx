@@ -8,6 +8,7 @@ import {
   type Personnage,
 } from './data'
 import {
+  aujourdhui,
   basculerMissionEnBase,
   chargerDonnees,
   insererMission,
@@ -19,11 +20,13 @@ import {
   type MissionFaite,
 } from './donnees'
 import { supabase } from './supabase'
+import { useSignaler } from './notificationsContexte'
 import type { Mouvement } from './historique'
 import CodePin from './CodePin'
 import Authentification from './Authentification'
 import EspaceParents from './EspaceParents'
 import Historique from './Historique'
+import Notifications from './Notifications'
 import './missions.css'
 import './parents.css'
 import './historique.css'
@@ -33,13 +36,15 @@ function messageErreur(e: unknown): string {
 }
 
 function Application() {
+  const signaler = useSignaler()
+
   const [personnageId, setPersonnageId] = useState<number | null>(null)
   const [vue, setVue] = useState<'missions' | 'historique'>('missions')
   const [personnages, setPersonnages] = useState<Personnage[]>([])
   const [missions, setMissions] = useState<Mission[]>([])
   const [missionsFaites, setMissionsFaites] = useState<MissionFaite[]>([])
   const [historique, setHistorique] = useState<Mouvement[]>([])
-  const [parents, setParents] = useState<'non' | 'pin' | 'ouvert'>('non')
+  const [parents, setParents] = useState<'non' | 'pin' | 'ouvert' | 'changer'>('non')
   const [chargement, setChargement] = useState(true)
   const [erreurChargement, setErreurChargement] = useState('')
 
@@ -47,12 +52,17 @@ function Application() {
   const minuteurs = useRef<Record<number, number>>({})
   // Nombre de cochages en cours d'enregistrement
   const cochagesEnCours = useRef(0)
+  // Jour et heure du dernier chargement depuis la base
+  const jourCharge = useRef(aujourdhui())
+  const heureCharge = useRef(Date.now())
 
   function appliquerDonnees(donnees: Donnees) {
     setPersonnages(donnees.personnages)
     setMissions(donnees.missions)
     setMissionsFaites(donnees.missionsFaites)
     setHistorique(donnees.historique)
+    jourCharge.current = aujourdhui()
+    heureCharge.current = Date.now()
   }
 
   // Remet l'affichage d'après la base
@@ -85,13 +95,56 @@ function Application() {
     }
   }, [])
 
+  // Retour sur l'appli et changement de jour : on relit la base
+  useEffect(() => {
+    // Pendant que les parents modifient des réglages, on ne touche à rien
+    if (parents !== 'non') return
+
+    function auRetour() {
+      if (document.visibilityState !== 'visible') return
+      if (cochagesEnCours.current > 0) return
+      const absentLongtemps = Date.now() - heureCharge.current > 30000
+      if (absentLongtemps || aujourdhui() !== jourCharge.current) {
+        void synchroniser()
+      }
+    }
+
+    function verifierJour() {
+      if (cochagesEnCours.current > 0) return
+      if (aujourdhui() !== jourCharge.current) {
+        void synchroniser()
+      }
+    }
+
+    document.addEventListener('visibilitychange', auRetour)
+    const minuteur = window.setInterval(verifierJour, 60000)
+
+    return () => {
+      document.removeEventListener('visibilitychange', auRetour)
+      window.clearInterval(minuteur)
+    }
+  }, [parents])
+
+  function texteEchec(e: unknown): string {
+    return `Le changement n'a pas pu être enregistré (${messageErreur(e)}).`
+  }
+
+  // Vérifie la connexion avant une action qui écrit dans la base
+  function connexionOk(): boolean {
+    if (navigator.onLine) return true
+    signaler("Pas de connexion internet : ce changement n'a pas été fait.")
+    return false
+  }
+
   // Si un enregistrement échoue : on prévient, puis on remet l'affichage d'après la base
   async function rechargerApresErreur(e: unknown) {
-    window.alert(`L'enregistrement a échoué : ${messageErreur(e)}`)
+    signaler(texteEchec(e))
     await synchroniser()
   }
 
   function basculerMission(mission: Mission) {
+    if (!connexionOk()) return
+
     const faite = missionsFaites.find((f) => f.missionId === mission.id)
     const dateIso = new Date().toISOString()
 
@@ -134,7 +187,7 @@ function Application() {
     cochagesEnCours.current += 1
     basculerMissionEnBase(mission.id)
       .catch((e: unknown) => {
-        window.alert(`L'enregistrement a échoué : ${messageErreur(e)}`)
+        signaler(texteEchec(e))
       })
       .finally(() => {
         cochagesEnCours.current -= 1
@@ -150,6 +203,7 @@ function Application() {
     personnageId: number,
     recompenseCentimes: number,
   ) {
+    if (!connexionOk()) return
     try {
       const mission = await insererMission(nom, personnageId, recompenseCentimes)
       setMissions((actuelles) => [...actuelles, mission])
@@ -159,6 +213,7 @@ function Application() {
   }
 
   function modifierMission(id: number, changements: ChangementsMission) {
+    if (!connexionOk()) return
     setMissions((actuelles) =>
       actuelles.map((m) => (m.id === id ? { ...m, ...changements } : m)),
     )
@@ -166,12 +221,14 @@ function Application() {
   }
 
   function supprimerMission(id: number) {
+    if (!connexionOk()) return
     setMissions((actuelles) => actuelles.filter((m) => m.id !== id))
     setMissionsFaites((actuelles) => actuelles.filter((f) => f.missionId !== id))
     supprimerMissionEnBase(id).catch(rechargerApresErreur)
   }
 
   async function ajouterPersonnage(prenom: string, avatar: string) {
+    if (!connexionOk()) return
     const couleur = COULEURS[personnages.length % COULEURS.length]
     try {
       const nouveau = await insererPersonnage(prenom, avatar, couleur)
@@ -182,6 +239,8 @@ function Application() {
   }
 
   function modifierPersonnage(id: number, changements: ChangementsPersonnage) {
+    if (!connexionOk()) return
+
     // L'affichage change tout de suite
     setPersonnages((actuels) =>
       actuels.map((p) => (p.id === id ? { ...p, ...changements } : p)),
@@ -222,7 +281,10 @@ function Application() {
     return (
       <main>
         <h1>🐷 Ma petite cagnotte</h1>
-        <p className="vide">Impossible de charger les données : {erreurChargement}</p>
+        <p className="vide">
+          Impossible de charger les données. Vérifie la connexion internet, puis réessaie.
+        </p>
+        <p className="vide">({erreurChargement})</p>
         <button className="ajouter" onClick={() => window.location.reload()}>
           Réessayer
         </button>
@@ -233,8 +295,19 @@ function Application() {
   if (parents === 'pin') {
     return (
       <CodePin
+        mode="entrer"
         onValide={() => setParents('ouvert')}
         onRetour={() => setParents('non')}
+      />
+    )
+  }
+
+  if (parents === 'changer') {
+    return (
+      <CodePin
+        mode="changer"
+        onValide={() => setParents('ouvert')}
+        onRetour={() => setParents('ouvert')}
       />
     )
   }
@@ -250,6 +323,7 @@ function Application() {
         onAjouterPersonnage={ajouterPersonnage}
         onModifierPersonnage={modifierPersonnage}
         onDeconnexion={deconnecter}
+        onChangerCode={() => setParents('changer')}
         onSortir={() => setParents('non')}
       />
     )
@@ -356,9 +430,11 @@ function Application() {
 
 function App() {
   return (
-    <Authentification>
-      <Application />
-    </Authentification>
+    <Notifications>
+      <Authentification>
+        <Application />
+      </Authentification>
+    </Notifications>
   )
 }
 
