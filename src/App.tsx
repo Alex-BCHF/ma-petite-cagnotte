@@ -11,6 +11,7 @@ import {
 } from './data'
 import type { Mouvement } from './historique'
 import CodePin from './CodePin'
+import Authentification from './Authentification'
 import EspaceParents from './EspaceParents'
 import Historique from './Historique'
 import './missions.css'
@@ -20,7 +21,7 @@ import './historique.css'
 // Une mission cochée, avec le gain réellement obtenu à ce moment-là
 type MissionFaite = { missionId: number; gainCentimes: number }
 
-function App() {
+function Application() {
   const [personnageId, setPersonnageId] = useState<number | null>(null)
   const [vue, setVue] = useState<'missions' | 'historique'>('missions')
   const [personnages, setPersonnages] = useState<Personnage[]>(personnagesDeDepart)
@@ -230,6 +231,14 @@ function App() {
         🔒 Espace parents
       </button>
     </main>
+  )
+}
+
+function App() {
+  return (
+    <Authentification>
+      <Application />
+    </Authentification>
   )
 }
 
