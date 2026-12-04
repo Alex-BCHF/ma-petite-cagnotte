@@ -3,6 +3,7 @@ import {
   personnages as personnagesDeDepart,
   missions as missionsDeDepart,
   formatMontant,
+  COULEURS,
   type ChangementsMission,
   type ChangementsPersonnage,
   type Mission,
@@ -87,6 +88,17 @@ function App() {
     setMissionsFaites((actuelles) => actuelles.filter((f) => f.missionId !== id))
   }
 
+  function ajouterPersonnage(prenom: string, avatar: string) {
+    setPersonnages((actuels) => {
+      const nouvelId = Math.max(0, ...actuels.map((p) => p.id)) + 1
+      const couleur = COULEURS[actuels.length % COULEURS.length]
+      return [
+        ...actuels,
+        { id: nouvelId, prenom, avatar, couleur, soldeCentimes: 0, archive: false },
+      ]
+    })
+  }
+
   function modifierPersonnage(id: number, changements: ChangementsPersonnage) {
     setPersonnages((actuels) =>
       actuels.map((p) => (p.id === id ? { ...p, ...changements } : p)),
@@ -115,6 +127,7 @@ function App() {
         onAjouter={ajouterMission}
         onModifierMission={modifierMission}
         onSupprimerMission={supprimerMission}
+        onAjouterPersonnage={ajouterPersonnage}
         onModifierPersonnage={modifierPersonnage}
         onSortir={() => setParents('non')}
       />
@@ -189,6 +202,12 @@ function App() {
     <main>
       <h1>🐷 Ma petite cagnotte</h1>
       <p className="sous-titre">Qui veut gagner des pièces aujourd'hui ?</p>
+
+      {actifs.length === 0 && (
+        <p className="vide">
+          Aucun personnage pour le moment. Ouvre l'espace parents pour en ajouter un.
+        </p>
+      )}
 
       <ul className="cartes">
         {actifs.map((p) => (

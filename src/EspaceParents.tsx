@@ -6,6 +6,7 @@ import {
   type Mission,
   type Personnage,
 } from './data'
+import AjoutPersonnage from './AjoutPersonnage'
 import GestionPersonnages from './GestionPersonnages'
 import LigneMission from './LigneMission'
 import './parents.css'
@@ -17,6 +18,7 @@ type Props = {
   onAjouter: (nom: string, personnageId: number, recompenseCentimes: number) => void
   onModifierMission: (id: number, changements: ChangementsMission) => void
   onSupprimerMission: (id: number) => void
+  onAjouterPersonnage: (prenom: string, avatar: string) => void
   onModifierPersonnage: (id: number, changements: ChangementsPersonnage) => void
   onSortir: () => void
 }
@@ -27,23 +29,24 @@ function EspaceParents({
   onAjouter,
   onModifierMission,
   onSupprimerMission,
+  onAjouterPersonnage,
   onModifierPersonnage,
   onSortir,
 }: Props) {
   const actifs = personnages.filter((p) => !p.archive)
   const [nom, setNom] = useState('')
-  const [personnageId, setPersonnageId] = useState(actifs[0].id)
+  const [personnageId, setPersonnageId] = useState(actifs[0]?.id ?? 0)
   const [recompense, setRecompense] = useState(5)
 
   // Si le personnage choisi vient d'être archivé, on prend le premier actif
   const idChoisi = actifs.some((p) => p.id === personnageId)
     ? personnageId
-    : actifs[0].id
+    : (actifs[0]?.id ?? 0)
 
   function valider(evenement: FormEvent) {
     evenement.preventDefault()
     const nomPropre = nom.trim()
-    if (nomPropre === '') return
+    if (nomPropre === '' || actifs.length === 0) return
     onAjouter(nomPropre, idChoisi, recompense)
     setNom('')
     setRecompense(5)
@@ -57,59 +60,68 @@ function EspaceParents({
 
       <h1>🔓 Espace parents</h1>
 
-      <form className="formulaire" onSubmit={valider}>
-        <h2>Nouvelle mission</h2>
+      {actifs.length === 0 ? (
+        <p className="vide">
+          Aucun personnage actif pour le moment. Ajoutes-en un ci-dessous, ou
+          réactive un personnage archivé, pour pouvoir créer des missions.
+        </p>
+      ) : (
+        <form className="formulaire" onSubmit={valider}>
+          <h2>Nouvelle mission</h2>
 
-        <label htmlFor="nom-mission">Nom de la mission</label>
-        <input
-          id="nom-mission"
-          className="champ"
-          type="text"
-          placeholder="Ex : Arroser les plantes"
-          value={nom}
-          onChange={(e) => setNom(e.target.value)}
-        />
+          <label htmlFor="nom-mission">Nom de la mission</label>
+          <input
+            id="nom-mission"
+            className="champ"
+            type="text"
+            placeholder="Ex : Arroser les plantes"
+            value={nom}
+            onChange={(e) => setNom(e.target.value)}
+          />
 
-        <label htmlFor="qui">Pour qui ?</label>
-        <select
-          id="qui"
-          className="champ"
-          value={idChoisi}
-          onChange={(e) => setPersonnageId(Number(e.target.value))}
-        >
-          {actifs.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.avatar} {p.prenom}
-            </option>
-          ))}
-        </select>
-
-        <label>Récompense</label>
-        <div className="selecteur">
-          <button
-            type="button"
-            className="pas"
-            aria-label="Diminuer la récompense"
-            disabled={recompense <= 1}
-            onClick={() => setRecompense((r) => Math.max(1, r - 1))}
+          <label htmlFor="qui">Pour qui ?</label>
+          <select
+            id="qui"
+            className="champ"
+            value={idChoisi}
+            onChange={(e) => setPersonnageId(Number(e.target.value))}
           >
-            −
-          </button>
-          <span className="selecteur-valeur">{formatMontant(recompense)}</span>
-          <button
-            type="button"
-            className="pas"
-            aria-label="Augmenter la récompense"
-            onClick={() => setRecompense((r) => r + 1)}
-          >
-            +
-          </button>
-        </div>
+            {actifs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.avatar} {p.prenom}
+              </option>
+            ))}
+          </select>
 
-        <button className="ajouter" type="submit">
-          ➕ Ajouter la mission
-        </button>
-      </form>
+          <label>Récompense</label>
+          <div className="selecteur">
+            <button
+              type="button"
+              className="pas"
+              aria-label="Diminuer la récompense"
+              disabled={recompense <= 1}
+              onClick={() => setRecompense((r) => Math.max(1, r - 1))}
+            >
+              −
+            </button>
+            <span className="selecteur-valeur">{formatMontant(recompense)}</span>
+            <button
+              type="button"
+              className="pas"
+              aria-label="Augmenter la récompense"
+              onClick={() => setRecompense((r) => r + 1)}
+            >
+              +
+            </button>
+          </div>
+
+          <button className="ajouter" type="submit">
+            ➕ Ajouter la mission
+          </button>
+        </form>
+      )}
+
+      <AjoutPersonnage onAjouter={onAjouterPersonnage} />
 
       <GestionPersonnages personnages={personnages} onModifier={onModifierPersonnage} />
 

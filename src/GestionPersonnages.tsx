@@ -1,11 +1,6 @@
-import type { ChangementsPersonnage, Personnage } from './data'
+import { AVATARS, type ChangementsPersonnage, type Personnage } from './data'
 import './gestion.css'
 import './personnages.css'
-
-const AVATARS = [
-  '👩', '👨', '👧', '👦', '🧒', '🦸', '🦄', '🐱',
-  '🐶', '🦊', '🐼', '🐸', '🦁', '🐯', '🐰', '🐻',
-]
 
 type Props = {
   personnages: Personnage[]

@@ -174,3 +174,8 @@
   background: #e5484d;
   color: white;
 }
+
+.avatar-choix.choisi {
+  border-color: #ffb703;
+  background: #fff3b0;
+}
