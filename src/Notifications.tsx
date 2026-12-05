@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ContexteNotifications } from './notificationsContexte'
 import './notifications.css'
 
@@ -9,6 +9,7 @@ type Props = {
 function Notifications({ children }: Props) {
   const [message, setMessage] = useState('')
   const [enLigne, setEnLigne] = useState(navigator.onLine)
+  const [lectureSeule, setLectureSeule] = useState(false)
   const minuteur = useRef<number | undefined>(undefined)
 
   const signaler = useCallback((texte: string) => {
@@ -16,6 +17,11 @@ function Notifications({ children }: Props) {
     window.clearTimeout(minuteur.current)
     minuteur.current = window.setTimeout(() => setMessage(''), 8000)
   }, [])
+
+  const fonctions = useMemo(
+    () => ({ signaler, definirLectureSeule: setLectureSeule }),
+    [signaler],
+  )
 
   // On suit la connexion internet de l'appareil
   useEffect(() => {
@@ -40,11 +46,13 @@ function Notifications({ children }: Props) {
   }
 
   return (
-    <ContexteNotifications.Provider value={signaler}>
+    <ContexteNotifications.Provider value={fonctions}>
       <div className="bandeaux">
-        {!enLigne && (
+        {(!enLigne || lectureSeule) && (
           <div className="bandeau bandeau-hors-ligne" role="status">
-            📡 Pas de connexion internet : les changements ne seront pas enregistrés.
+            {!enLigne
+              ? '📡 Pas de connexion internet : les changements ne seront pas enregistrés.'
+              : '📡 Connexion impossible : ce sont les dernières données connues, les changements sont désactivés.'}
           </div>
         )}
         {message !== '' && (

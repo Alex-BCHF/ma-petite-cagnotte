@@ -11,17 +11,22 @@ import {
   aujourdhui,
   basculerMissionEnBase,
   chargerDonnees,
+  effacerCopie,
   insererMission,
   insererPersonnage,
+  lireCopie,
   mettreAJourMission,
   mettreAJourPersonnage,
+  retirerCagnotteEnBase,
+  sauvegarderCopie,
   supprimerMissionEnBase,
   type Donnees,
   type MissionFaite,
+  type ResultatRetrait,
 } from './donnees'
 import { supabase } from './supabase'
-import { useSignaler } from './notificationsContexte'
-import type { Mouvement } from './historique'
+import { useLectureSeule, useSignaler } from './notificationsContexte'
+import { formatDate, type Mouvement } from './historique'
 import CodePin from './CodePin'
 import Authentification from './Authentification'
 import EspaceParents from './EspaceParents'
@@ -30,6 +35,7 @@ import Notifications from './Notifications'
 import './missions.css'
 import './parents.css'
 import './historique.css'
+import './mobile.css'
 
 function messageErreur(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -37,6 +43,7 @@ function messageErreur(e: unknown): string {
 
 function Application() {
   const signaler = useSignaler()
+  const definirLectureSeule = useLectureSeule()
 
   const [personnageId, setPersonnageId] = useState<number | null>(null)
   const [vue, setVue] = useState<'missions' | 'historique'>('missions')
@@ -55,7 +62,15 @@ function Application() {
   // Jour et heure du dernier chargement depuis la base
   const jourCharge = useRef(aujourdhui())
   const heureCharge = useRef(Date.now())
+  // État de l'espace parents, lu par la synchronisation en direct
+  const parentsRef = useRef(parents)
+  // Un changement est arrivé d'un autre appareil pendant l'espace parents
+  const aRelire = useRef(false)
+  const minuteurRelecture = useRef<number | undefined>(undefined)
+  // Vrai quand on affiche la copie locale (base injoignable) : lecture seule
+  const modeCopie = useRef(false)
 
+  // Données fraîchement lues dans la base
   function appliquerDonnees(donnees: Donnees) {
     setPersonnages(donnees.personnages)
     setMissions(donnees.missions)
@@ -63,6 +78,20 @@ function Application() {
     setHistorique(donnees.historique)
     jourCharge.current = aujourdhui()
     heureCharge.current = Date.now()
+    sauvegarderCopie(donnees)
+    // On a bien lu la base : on quitte le mode lecture seule
+    modeCopie.current = false
+    definirLectureSeule(false)
+  }
+
+  // Dernières données connues (base injoignable) : lecture seule
+  function afficherCopie(copie: Donnees) {
+    setPersonnages(copie.personnages)
+    setMissions(copie.missions)
+    setMissionsFaites(copie.missionsFaites)
+    setHistorique(copie.historique)
+    modeCopie.current = true
+    definirLectureSeule(true)
   }
 
   // Remet l'affichage d'après la base
@@ -86,7 +115,15 @@ function Application() {
       })
       .catch((e: Error) => {
         if (!actif) return
-        setErreurChargement(e.message)
+        const copie = lireCopie()
+        if (copie) {
+          afficherCopie(copie)
+          signaler(
+            `Connexion impossible : dernières données connues (${formatDate(copie.enregistreLe)}).`,
+          )
+        } else {
+          setErreurChargement(e.message)
+        }
         setChargement(false)
       })
 
@@ -100,6 +137,12 @@ function Application() {
     // Pendant que les parents modifient des réglages, on ne touche à rien
     if (parents !== 'non') return
 
+    // Des changements d'un autre appareil sont arrivés pendant l'espace parents
+    if (aRelire.current) {
+      aRelire.current = false
+      void synchroniser()
+    }
+
     function auRetour() {
       if (document.visibilityState !== 'visible') return
       if (cochagesEnCours.current > 0) return
@@ -111,6 +154,11 @@ function Application() {
 
     function verifierJour() {
       if (cochagesEnCours.current > 0) return
+      // Si on affiche la copie locale, on retente régulièrement de joindre la base
+      if (modeCopie.current && navigator.onLine) {
+        void synchroniser()
+        return
+      }
       if (aujourdhui() !== jourCharge.current) {
         void synchroniser()
       }
@@ -125,12 +173,67 @@ function Application() {
     }
   }, [parents])
 
+  // On garde en mémoire l'état de l'espace parents pour la synchronisation en direct
+  useEffect(() => {
+    parentsRef.current = parents
+  }, [parents])
+
+  // Synchronisation en direct : quand un autre appareil modifie quelque chose, on relit la base
+  useEffect(() => {
+    function planifierRelecture() {
+      window.clearTimeout(minuteurRelecture.current)
+      minuteurRelecture.current = window.setTimeout(() => {
+        if (parentsRef.current !== 'non') {
+          // On ne touche à rien pendant l'espace parents : on relira en en sortant
+          aRelire.current = true
+          return
+        }
+        if (cochagesEnCours.current > 0) return
+        void synchroniser()
+      }, 500)
+    }
+
+    const canal = supabase.channel('changements-famille')
+    for (const table of ['personnages', 'missions', 'missions_faites', 'mouvements']) {
+      canal.on(
+        'postgres_changes',
+        { event: '*' as const, schema: 'public', table },
+        planifierRelecture,
+      )
+    }
+    canal.subscribe()
+
+    return () => {
+      window.clearTimeout(minuteurRelecture.current)
+      void supabase.removeChannel(canal)
+    }
+  }, [])
+
+  // Retour d'internet : si on affichait la copie locale, on tente de relire la base
+  useEffect(() => {
+    function retourEnLigne() {
+      if (!modeCopie.current) return
+      window.setTimeout(() => {
+        if (modeCopie.current) void synchroniser()
+      }, 1500)
+    }
+
+    window.addEventListener('online', retourEnLigne)
+    return () => window.removeEventListener('online', retourEnLigne)
+  }, [])
+
   function texteEchec(e: unknown): string {
     return `Le changement n'a pas pu être enregistré (${messageErreur(e)}).`
   }
 
   // Vérifie la connexion avant une action qui écrit dans la base
   function connexionOk(): boolean {
+    if (modeCopie.current) {
+      signaler(
+        "Les données affichées sont les dernières connues : ce changement n'a pas été fait.",
+      )
+      return false
+    }
     if (navigator.onLine) return true
     signaler("Pas de connexion internet : ce changement n'a pas été fait.")
     return false
@@ -179,6 +282,7 @@ function Application() {
           dateIso,
           libelle: mission.nom,
           montantCentimes: montant,
+          type: montant < 0 ? 'annulation' : 'gain',
         },
       ]
     })
@@ -260,8 +364,26 @@ function Application() {
     }
   }
 
+  async function retirerCagnotte(
+    personnageId: number,
+    montantCentimes: number,
+    motif: string,
+  ): Promise<ResultatRetrait> {
+    if (!connexionOk()) return 'echec'
+    try {
+      const resultat = await retirerCagnotteEnBase(personnageId, montantCentimes, motif)
+      await synchroniser()
+      return resultat
+    } catch (e) {
+      signaler(texteEchec(e))
+      return 'echec'
+    }
+  }
+
   async function deconnecter() {
-    await supabase.auth.signOut()
+    // « local » : seul cet appareil est déconnecté, pas les autres
+    await supabase.auth.signOut({ scope: 'local' })
+    effacerCopie()
   }
 
   function retourAccueil() {
@@ -324,6 +446,7 @@ function Application() {
         onModifierPersonnage={modifierPersonnage}
         onDeconnexion={deconnecter}
         onChangerCode={() => setParents('changer')}
+        onRetirerCagnotte={retirerCagnotte}
         onSortir={() => setParents('non')}
       />
     )

@@ -1,10 +1,21 @@
 import { createContext, useContext } from 'react'
 
-export type Signaler = (message: string) => void
+export type FonctionsNotifications = {
+  signaler: (message: string) => void
+  definirLectureSeule: (actif: boolean) => void
+}
 
-export const ContexteNotifications = createContext<Signaler>(() => {})
+export const ContexteNotifications = createContext<FonctionsNotifications>({
+  signaler: () => {},
+  definirLectureSeule: () => {},
+})
 
-// Donne à n'importe quel écran la fonction qui affiche un message dans le bandeau
-export function useSignaler(): Signaler {
-  return useContext(ContexteNotifications)
+// Affiche un message dans le bandeau rouge
+export function useSignaler(): (message: string) => void {
+  return useContext(ContexteNotifications).signaler
+}
+
+// Active ou désactive le bandeau « dernières données connues »
+export function useLectureSeule(): (actif: boolean) => void {
+  return useContext(ContexteNotifications).definirLectureSeule
 }

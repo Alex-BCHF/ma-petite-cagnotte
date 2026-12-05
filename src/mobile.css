@@ -1,0 +1,66 @@
+/* Confort sur téléphone et tablette */
+
+/* Le texte garde sa taille quand on tourne l'appareil */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Zones sûres : encoche, coins arrondis et barre du bas de l'iPhone en plein écran */
+body {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+
+/* Pas de zoom au double-toucher sur les commandes */
+button,
+select,
+input {
+  touch-action: manipulation;
+}
+
+/* Pas de halo gris ni de menu d'appui long sur les boutons */
+button {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+/* Pas de sélection de texte involontaire sur les grosses touches */
+.touche,
+.carte,
+.mission,
+.pas,
+.onglet {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Les champs font au moins 16 px : sinon l'iPhone zoome dans la page à la saisie */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
+/* Pas d'assombrissement automatique par le navigateur : l'appli reste claire */
+:root {
+  color-scheme: light;
+}
+
+/* Cartes de l'accueil : le prénom et la cagnotte restent dans la carte, même sur un petit écran */
+.carte .prenom {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.1rem, 4.6vw, 1.4rem);
+}
+
+.carte .montant {
+  max-width: 100%;
+  padding: 4px 12px;
+  white-space: nowrap;
+  font-size: clamp(1.1rem, 5.2vw, 1.8rem);
+}

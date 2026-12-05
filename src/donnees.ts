@@ -45,6 +45,7 @@ type LigneMouvement = {
   date_iso: string
   libelle: string
   montant_centimes: number
+  type: 'gain' | 'annulation' | 'retrait'
 }
 
 function versPersonnage(l: LignePersonnage): Personnage {
@@ -104,6 +105,7 @@ export async function chargerDonnees(): Promise<Donnees> {
       dateIso: l.date_iso,
       libelle: l.libelle,
       montantCentimes: l.montant_centimes,
+      type: l.type,
     })),
   }
 }
@@ -216,4 +218,81 @@ export async function definirPin(
   })
   if (error) throw new Error(error.message)
   return data as ResultatPin
+}
+
+// ---------- Retrait de cagnotte ----------
+
+export type ResultatRetrait =
+  | 'ok'
+  | 'solde_insuffisant'
+  | 'montant_invalide'
+  | 'motif_requis'
+  | 'introuvable'
+  | 'echec'
+
+export async function retirerCagnotteEnBase(
+  personnageId: number,
+  montantCentimes: number,
+  motif: string,
+): Promise<ResultatRetrait> {
+  const { data, error } = await supabase.rpc('retirer_cagnotte', {
+    p_personnage_id: personnageId,
+    p_montant: montantCentimes,
+    p_motif: motif,
+  })
+  if (error) throw new Error(error.message)
+  return data as ResultatRetrait
+}
+
+// ---------- Copie locale des dernières données ----------
+
+const CLE_COPIE = 'cagnotte-derniere-copie'
+
+type Copie = Donnees & { jour: string; enregistreLe: string }
+
+export function sauvegarderCopie(donnees: Donnees): void {
+  try {
+    const copie: Copie = {
+      ...donnees,
+      jour: aujourdhui(),
+      enregistreLe: new Date().toISOString(),
+    }
+    localStorage.setItem(CLE_COPIE, JSON.stringify(copie))
+  } catch {
+    // Stockage plein ou indisponible : ce n'est pas grave
+  }
+}
+
+export function copieExiste(): boolean {
+  try {
+    return localStorage.getItem(CLE_COPIE) !== null
+  } catch {
+    return false
+  }
+}
+
+export function lireCopie(): (Donnees & { enregistreLe: string }) | null {
+  try {
+    const brut = localStorage.getItem(CLE_COPIE)
+    if (brut === null) return null
+    const copie = JSON.parse(brut) as Copie
+    return {
+      personnages: copie.personnages,
+      missions: copie.missions,
+      // Les cochages d'un autre jour ne comptent plus aujourd'hui
+      missionsFaites: copie.jour === aujourdhui() ? copie.missionsFaites : [],
+      historique: copie.historique,
+      enregistreLe: copie.enregistreLe,
+    }
+  } catch {
+    return null
+  }
+}
+
+export function effacerCopie(): void {
+  try {
+    localStorage.removeItem(CLE_COPIE)
+  } catch {
+    // Rien à faire
+  }
 }

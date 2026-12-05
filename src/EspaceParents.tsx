@@ -11,6 +11,8 @@ import GestionPersonnages from './GestionPersonnages'
 import LigneMission from './LigneMission'
 import './parents.css'
 import './gestion.css'
+import RetraitCagnotte from './RetraitCagnotte'
+import type { ResultatRetrait } from './donnees'
 
 type Props = {
   personnages: Personnage[]
@@ -22,6 +24,11 @@ type Props = {
   onModifierPersonnage: (id: number, changements: ChangementsPersonnage) => void
   onDeconnexion: () => void
   onChangerCode: () => void
+  onRetirerCagnotte: (
+    personnageId: number,
+    montantCentimes: number,
+    motif: string,
+  ) => Promise<ResultatRetrait>
   onSortir: () => void
 }
 
@@ -35,6 +42,7 @@ function EspaceParents({
   onModifierPersonnage,
   onDeconnexion,
   onChangerCode,
+  onRetirerCagnotte,
   onSortir,
 }: Props) {
   const actifs = personnages.filter((p) => !p.archive)
@@ -131,7 +139,10 @@ function EspaceParents({
           </button>
         </form>
       )}
-
+      
+      {actifs.length > 0 && (
+        <RetraitCagnotte personnages={actifs} onRetirer={onRetirerCagnotte} />
+      )}
       <AjoutPersonnage onAjouter={onAjouterPersonnage} />
 
       <GestionPersonnages personnages={personnages} onModifier={onModifierPersonnage} />
