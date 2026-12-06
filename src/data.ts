@@ -38,15 +38,6 @@ export const AVATARS: string[] = [
   '🐶', '🦊', '🐼', '🐸', '🦁', '🐯', '🐰', '🐻',
 ]
 
-export const personnages: Personnage[] = [
-  { id: 1, prenom: 'Maman', avatar: '👩', couleur: '#ffd1dc', soldeCentimes: 245, archive: false },
-]
-
-export const missions: Mission[] = [
-  { id: 1, personnageId: 1, nom: 'Faire un câlin à tout le monde', recompenseCentimes: 4 },
-  { id: 2, personnageId: 1, nom: 'Préparer le petit-déjeuner', recompenseCentimes: 7 },
-]
-
 export function formatMontant(centimes: number): string {
   return (centimes / 100).toLocaleString('fr-FR', {
     style: 'currency',
