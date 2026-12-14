@@ -45,6 +45,9 @@ function messageErreur(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
+const MESSAGE_CAGNOTTE_INSUFFISANTE =
+  'Impossible de décocher : un retrait a déjà été fait, la cagnotte deviendrait négative.'
+
 function Application() {
   const signaler = useSignaler()
   const definirLectureSeule = useLectureSeule()
@@ -284,6 +287,15 @@ function Application() {
     // Si on décoche, on retire exactement ce qui avait été gagné à l'époque
     const montant = faite ? -faite.gainCentimes : mission.recompenseCentimes
 
+    // Décocher ne doit pas rendre la cagnotte négative (par exemple après un retrait)
+    if (faite) {
+      const proprietaire = personnages.find((p) => p.id === mission.personnageId)
+      if (proprietaire && proprietaire.soldeCentimes + montant < 0) {
+        signaler(MESSAGE_CAGNOTTE_INSUFFISANTE)
+        return
+      }
+    }
+
     // 1. L'écran change tout de suite
     setMissionsFaites((actuelles) =>
       faite
@@ -321,7 +333,11 @@ function Application() {
     cochagesEnCours.current += 1
     basculerMissionEnBase(mission.id)
       .catch((e: unknown) => {
-        signaler(texteEchec(e))
+        if (messageErreur(e).includes('cagnotte_insuffisante')) {
+          signaler(MESSAGE_CAGNOTTE_INSUFFISANTE)
+        } else {
+          signaler(texteEchec(e))
+        }
       })
       .finally(() => {
         cochagesEnCours.current -= 1
