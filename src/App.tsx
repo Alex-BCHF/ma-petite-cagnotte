@@ -26,7 +26,7 @@ import {
 } from './donnees'
 import { supabase } from './supabase'
 import { useLectureSeule, useSignaler } from './notificationsContexte'
-import { formatDate, type Mouvement } from './historique'
+import { formatDate, jourParis, type Mouvement } from './historique'
 import CodePin from './CodePin'
 import Authentification from './Authentification'
 import EspaceParents from './EspaceParents'
@@ -36,6 +36,10 @@ import './missions.css'
 import './parents.css'
 import './historique.css'
 import './mobile.css'
+
+// Historique : nombre de mouvements chargés au départ, et ajoutés à chaque clic
+const MOUVEMENTS_AU_DEPART = 300
+const MOUVEMENTS_PAR_CLIC = 300
 
 function messageErreur(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -51,6 +55,8 @@ function Application() {
   const [missions, setMissions] = useState<Mission[]>([])
   const [missionsFaites, setMissionsFaites] = useState<MissionFaite[]>([])
   const [historique, setHistorique] = useState<Mouvement[]>([])
+  const [historiquePlusAncien, setHistoriquePlusAncien] = useState(false)
+  const [chargementHistorique, setChargementHistorique] = useState(false)
   const [parents, setParents] = useState<'non' | 'pin' | 'ouvert' | 'changer'>('non')
   const [chargement, setChargement] = useState(true)
   const [erreurChargement, setErreurChargement] = useState('')
@@ -69,6 +75,8 @@ function Application() {
   const minuteurRelecture = useRef<number | undefined>(undefined)
   // Vrai quand on affiche la copie locale (base injoignable) : lecture seule
   const modeCopie = useRef(false)
+  // Nombre de mouvements de l'historique à charger (augmente avec « Afficher les plus anciens »)
+  const nbMouvements = useRef(MOUVEMENTS_AU_DEPART)
 
   // Données fraîchement lues dans la base
   function appliquerDonnees(donnees: Donnees) {
@@ -76,6 +84,7 @@ function Application() {
     setMissions(donnees.missions)
     setMissionsFaites(donnees.missionsFaites)
     setHistorique(donnees.historique)
+    setHistoriquePlusAncien(donnees.historiquePlusAncien)
     jourCharge.current = aujourdhui()
     heureCharge.current = Date.now()
     sauvegarderCopie(donnees)
@@ -90,6 +99,7 @@ function Application() {
     setMissions(copie.missions)
     setMissionsFaites(copie.missionsFaites)
     setHistorique(copie.historique)
+    setHistoriquePlusAncien(copie.historiquePlusAncien)
     modeCopie.current = true
     definirLectureSeule(true)
   }
@@ -97,7 +107,7 @@ function Application() {
   // Remet l'affichage d'après la base
   async function synchroniser() {
     try {
-      appliquerDonnees(await chargerDonnees())
+      appliquerDonnees(await chargerDonnees(nbMouvements.current))
     } catch {
       // Si même le rechargement échoue, on garde l'affichage actuel
     }
@@ -107,7 +117,7 @@ function Application() {
   useEffect(() => {
     let actif = true
 
-    chargerDonnees()
+    chargerDonnees(nbMouvements.current)
       .then((donnees) => {
         if (!actif) return
         appliquerDonnees(donnees)
@@ -243,6 +253,26 @@ function Application() {
   async function rechargerApresErreur(e: unknown) {
     signaler(texteEchec(e))
     await synchroniser()
+  }
+
+  // Bouton « Afficher les plus anciens » de l'historique
+  async function afficherPlusAncien() {
+    if (modeCopie.current || !navigator.onLine) {
+      signaler("Pas de connexion : impossible d'afficher plus d'historique.")
+      return
+    }
+
+    const avant = nbMouvements.current
+    nbMouvements.current = avant + MOUVEMENTS_PAR_CLIC
+    setChargementHistorique(true)
+    try {
+      appliquerDonnees(await chargerDonnees(nbMouvements.current))
+    } catch (e) {
+      nbMouvements.current = avant
+      signaler(`Impossible de charger l'historique plus ancien (${messageErreur(e)}).`)
+    } finally {
+      setChargementHistorique(false)
+    }
   }
 
   function basculerMission(mission: Mission) {
@@ -460,6 +490,13 @@ function Application() {
     const sesMouvements = historique.filter((e) => e.personnageId === personnage.id)
     const solde = personnage.soldeCentimes
 
+    // Quand il reste des mouvements plus anciens, le jour le plus ancien chargé peut être incomplet
+    let jourIncomplet: string | null = null
+    if (historiquePlusAncien && historique.length > 0) {
+      const plusAncien = Math.min(...historique.map((m) => new Date(m.dateIso).getTime()))
+      jourIncomplet = jourParis(new Date(plusAncien))
+    }
+
     return (
       <main>
         <button className="retour" onClick={retourAccueil}>
@@ -510,7 +547,13 @@ function Application() {
             })}
           </ul>
         ) : (
-          <Historique mouvements={sesMouvements} />
+          <Historique
+            mouvements={sesMouvements}
+            plusAncien={historiquePlusAncien}
+            jourIncomplet={jourIncomplet}
+            chargement={chargementHistorique}
+            onVoirPlusAncien={afficherPlusAncien}
+          />
         )}
       </main>
     )

@@ -3,6 +3,12 @@ import { formatHeure, jourParis, libelleJour, type Mouvement } from './historiqu
 
 type Props = {
   mouvements: Mouvement[]
+  // Reste-t-il des mouvements plus anciens que ceux chargés ?
+  plusAncien: boolean
+  // Jour dont le total peut être incomplet (le plus ancien chargé), ou null
+  jourIncomplet: string | null
+  chargement: boolean
+  onVoirPlusAncien: () => void
 }
 
 type Groupe = {
@@ -16,6 +22,7 @@ function formatSigne(centimes: number): string {
   const signe = centimes > 0 ? '+' : centimes < 0 ? '−' : ''
   return `${signe}${formatMontant(Math.abs(centimes))}`
 }
+
 // Texte placé devant le libellé selon le type de mouvement
 function prefixe(m: Mouvement): string {
   if (m.type === 'annulation') return 'Annulé : '
@@ -23,11 +30,13 @@ function prefixe(m: Mouvement): string {
   return ''
 }
 
-function Historique({ mouvements }: Props) {
-  if (mouvements.length === 0) {
-    return <p className="journal-vide">Pas encore d'historique</p>
-  }
-
+function Historique({
+  mouvements,
+  plusAncien,
+  jourIncomplet,
+  chargement,
+  onVoirPlusAncien,
+}: Props) {
   const aujourdhui = jourParis(new Date())
 
   // Du plus récent au plus ancien
@@ -51,13 +60,21 @@ function Historique({ mouvements }: Props) {
 
   return (
     <div>
+      {groupes.length === 0 && (
+        <p className="journal-vide">
+          {plusAncien ? "Rien dans l'historique récent." : "Pas encore d'historique"}
+        </p>
+      )}
+
       {groupes.map((g) => (
         <section key={g.jour} className="jour">
           <h3 className="jour-titre">
             <span>{libelleJour(g.jour, aujourdhui)}</span>
-            <span className={g.totalCentimes < 0 ? 'jour-total negatif' : 'jour-total'}>
-              {formatSigne(g.totalCentimes)}
-            </span>
+            {g.jour !== jourIncomplet && (
+              <span className={g.totalCentimes < 0 ? 'jour-total negatif' : 'jour-total'}>
+                {formatSigne(g.totalCentimes)}
+              </span>
+            )}
           </h3>
 
           <ul className="journal">
@@ -76,6 +93,17 @@ function Historique({ mouvements }: Props) {
           </ul>
         </section>
       ))}
+
+      {plusAncien && (
+        <button
+          type="button"
+          className="voir-plus"
+          disabled={chargement}
+          onClick={onVoirPlusAncien}
+        >
+          {chargement ? 'Chargement…' : 'Afficher les plus anciens'}
+        </button>
+      )}
     </div>
   )
 }

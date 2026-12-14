@@ -15,6 +15,7 @@ export type Donnees = {
   missions: Mission[]
   missionsFaites: MissionFaite[]
   historique: Mouvement[]
+  historiquePlusAncien: boolean
 }
 
 // Formes des lignes telles qu'elles sont dans la base
@@ -75,22 +76,49 @@ export function aujourdhui(): string {
 
 // ---------- Lecture ----------
 
-export async function chargerDonnees(): Promise<Donnees> {
-  const [rPersonnages, rMissions, rFaites, rMouvements] = await Promise.all([
+// Supabase ne renvoie jamais plus de 1000 lignes par demande : on lit par paquets.
+const TAILLE_PAQUET = 1000
+
+// Les mouvements les plus récents, au maximum `limite`
+async function chargerMouvements(
+  limite: number,
+): Promise<{ lignes: LigneMouvement[]; plusAncien: boolean }> {
+  // On demande une ligne de plus que la limite, pour savoir s'il en reste de plus anciennes
+  const voulu = limite + 1
+  const lignes: LigneMouvement[] = []
+
+  for (let debut = 0; debut < voulu; debut += TAILLE_PAQUET) {
+    const fin = Math.min(debut + TAILLE_PAQUET, voulu) - 1
+    const { data, error } = await supabase
+      .from('mouvements')
+      .select('*')
+      .order('id', { ascending: false })
+      .range(debut, fin)
+    if (error) throw new Error(error.message)
+
+    const paquet = (data ?? []) as LigneMouvement[]
+    lignes.push(...paquet)
+    // Moins de lignes que demandé : il n'y a plus rien à lire
+    if (paquet.length < fin - debut + 1) break
+  }
+
+  return { lignes: lignes.slice(0, limite), plusAncien: lignes.length > limite }
+}
+
+export async function chargerDonnees(nbMouvements: number): Promise<Donnees> {
+  const [rPersonnages, rMissions, rFaites, mouvements] = await Promise.all([
     supabase.from('personnages').select('*').order('id'),
     supabase.from('missions').select('*').order('id'),
     supabase.from('missions_faites').select('*').eq('jour', aujourdhui()),
-    supabase.from('mouvements').select('*').order('id'),
+    chargerMouvements(nbMouvements),
   ])
 
-  const erreur =
-    rPersonnages.error ?? rMissions.error ?? rFaites.error ?? rMouvements.error
+  const erreur = rPersonnages.error ?? rMissions.error ?? rFaites.error
   if (erreur) throw new Error(erreur.message)
 
   const lignesPersonnages = (rPersonnages.data ?? []) as LignePersonnage[]
   const lignesMissions = (rMissions.data ?? []) as LigneMission[]
   const lignesFaites = (rFaites.data ?? []) as LigneMissionFaite[]
-  const lignesMouvements = (rMouvements.data ?? []) as LigneMouvement[]
 
   return {
     personnages: lignesPersonnages.map(versPersonnage),
@@ -99,7 +127,7 @@ export async function chargerDonnees(): Promise<Donnees> {
       missionId: l.mission_id,
       gainCentimes: l.gain_centimes,
     })),
-    historique: lignesMouvements.map((l) => ({
+    historique: mouvements.lignes.map((l) => ({
       id: l.id,
       personnageId: l.personnage_id,
       dateIso: l.date_iso,
@@ -107,6 +135,7 @@ export async function chargerDonnees(): Promise<Donnees> {
       montantCentimes: l.montant_centimes,
       type: l.type,
     })),
+    historiquePlusAncien: mouvements.plusAncien,
   }
 }
 
@@ -282,6 +311,7 @@ export function lireCopie(): (Donnees & { enregistreLe: string }) | null {
       // Les cochages d'un autre jour ne comptent plus aujourd'hui
       missionsFaites: copie.jour === aujourdhui() ? copie.missionsFaites : [],
       historique: copie.historique,
+      historiquePlusAncien: copie.historiquePlusAncien ?? false,
       enregistreLe: copie.enregistreLe,
     }
   } catch {
