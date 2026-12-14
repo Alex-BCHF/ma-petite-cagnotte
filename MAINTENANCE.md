@@ -32,6 +32,7 @@ Dernière mise à jour : 6 décembre 2026 (fin de la phase 6).
 - **Sans internet** : l'appli s'ouvre avec la **dernière copie des données** (gardée sur l'appareil dans le navigateur, clé `cagnotte-derniere-copie`), en **lecture seule**, avec un bandeau jaune. Elle repasse en mode normal dès que la base est de nouveau joignable. L'espace parents (code PIN) exige internet.
 - **Code PIN** : 4 chiffres, vérifié par la base. Après 5 erreurs de suite, accès bloqué pendant 5 minutes.
 - **Déconnexion** (espace parents) : elle ne déconnecte que l'appareil en cours et efface sa copie locale.
+- Décocher une mission est refusé si la **cagnotte** du personnage deviendrait **négative** (par exemple après un retrait). Une règle de la base (solde_jamais_negatif) garantit en plus qu'une cagnotte ne peut jamais être négative.
 
 ---
 
